@@ -1,37 +1,717 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Simulador · Ujieres Cortes de Castilla y León</title>
-  <meta name="robots" content="noindex">
-  <style>
-    :root { --granate:#7a1f2b; --piedra:#f4efe6; --texto:#2b2522; }
-    @media (prefers-color-scheme: dark) {
-      :root { --piedra:#1d1a18; --texto:#eee6dc; --granate:#c4606d; }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      background: var(--piedra); color: var(--texto);
-      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 1.5rem;
-    }
-    main { max-width: 34rem; text-align: center; }
-    h1 { font-family: Georgia, "Times New Roman", serif; color: var(--granate); font-weight: 600; margin: 0 0 .5rem; }
-    p { margin: .5rem 0; }
-    .estado { display: inline-block; margin-top: 1rem; padding: .35rem .9rem; border: 1px solid var(--granate); border-radius: 999px; color: var(--granate); font-size: .9rem; }
-    footer { margin-top: 2rem; font-size: .8rem; opacity: .75; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador · Ujieres Cortes de Castilla y León</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno e institucional, de cuaderno de estudio cuidado; anima sin estridencias.
+   IDEA: el hemiciclo de las Cortes: cada escaño encendido es un paso hacia la plaza.
+   PICTURE: hemiciclo de 82 escaños que se ilumina con el nivel de preparación, con la probabilidad de aprobar en el centro.
+   COLOUR and TYPE: granate parlamentario dominante, piedra de Villalar de apoyo, oro de castillo como acento; Cormorant Garamond en títulos, Source Sans 3 en texto.
+   LAYOUT: barra de navegación, panel con hemiciclo a la izquierda y cifras a la derecha; vistas de una columna para estudiar. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ef,#141012);--card:light-dark(#ffffff,#1f191b);--ink:light-dark(#2a1d1f,#efe7e2);--mute:light-dark(#6f6266,#b3a6a6);
+--gr:light-dark(#7a1e2c,#d36a78);--gr2:light-dark(#5c1420,#a8404f);--pi:light-dark(#e9e2d6,#2b2326);--or:light-dark(#b8891a,#e2b84a);
+--ok:light-dark(#2f7d4f,#5fc58a);--ko:light-dark(#b3261e,#ff8a80);--am:light-dark(#b7791f,#f2b45a);--line:light-dark(#e3dbd0,#3a3033);--seat:light-dark(#ddd3c5,#3b3135)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.08;margin:0 0 .4em;text-wrap:balance;color:var(--ink)}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-size:22px}
+a{color:var(--gr)}button,input,select,textarea{font:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}main:focus{outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Simulador de preparación</h1>
-    <p>Oposición al Cuerpo Subalterno (Ujieres) de las Cortes de Castilla y León</p>
-    <span class="estado">En preparación</span>
-    <footer>
-      Material de estudio no oficial. Las preguntas no son las del examen real;
-      la referencia son las bases de la convocatoria y la normativa vigente.
-    </footer>
-  </main>
+<style>
+header{background:var(--gr2);color:#fff;padding:14px max(4vw,16px) 0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.1}
+.brand small{display:block;font-family:"Source Sans 3",sans-serif;font-size:13px;font-weight:400;opacity:.85}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:12px;scrollbar-width:none}
+nav button{flex:none;background:none;border:0;color:#f3dfe2;padding:10px 14px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;font-weight:600}
+nav button[aria-current=page]{background:var(--bg);color:var(--gr)}
+main{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px}
+.grid{display:grid;gap:18px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--gr);background:var(--gr);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.sec{background:transparent;color:var(--gr)}.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mute{color:var(--mute)}.small{font-size:14px}
+.kpi b{display:block;font-size:clamp(26px,3.4vw,36px);font-family:"Cormorant Garamond",Georgia,serif;line-height:1;color:var(--gr)}
+.kpi span{font-size:14px;color:var(--mute)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--pi);color:var(--ink)}
+.bar{height:10px;border-radius:99px;background:var(--pi);overflow:hidden}.bar i{display:block;height:100%;background:var(--gr);border-radius:99px;transition:width .6s}
+label.ck{display:flex;gap:8px;align-items:flex-start;padding:6px 0;cursor:pointer}
+label.ck input{width:20px;height:20px;margin-top:2px;accent-color:var(--gr);flex:none}
+select,input[type=number],input[type=text],input[type=date],input[type=password],textarea{min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{width:100%;min-height:120px}
+.foot{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 40px;font-size:13px;color:var(--mute)}
+</style>
+<header>
+  <div class="top">
+    <div class="brand">Simulador · Ujieres Cortes de Castilla y León<small>Convocatoria BOCCL n.º 43 · 8-10-2026 · material de estudio no oficial</small></div>
+    <div class="row"><button class="chip" id="perfilChip" type="button">Cargando…</button><button class="chip" id="salir" type="button" hidden>Cerrar sesión</button></div>
+  </div>
+  <nav id="nav" aria-label="Secciones"></nav>
+</header>
+
+<style>
+/* Panel */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.hemi{position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:2/1.02}
+.hemi svg{position:absolute;inset:0;width:100%;height:100%}
+.hemi .c{position:absolute;left:0;right:0;bottom:3%;text-align:center}
+.hemi .c b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(36px,6vw,64px);line-height:.9;color:var(--gr)}
+.hemi .c span{font-size:14px;color:var(--mute)}
+.msg{font-size:18px;line-height:1.45}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.heat button{border:0;border-radius:10px;min-height:58px;color:#fff;font-weight:700;cursor:pointer;line-height:1.1;padding:6px}
+.heat button small{display:block;font-weight:400;font-size:12px;opacity:.9}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.logros{display:flex;flex-wrap:wrap;gap:8px}.logro{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
+.logro.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 14%,transparent)}.logro.off{opacity:.5}
+</style>
+<main id="main" tabindex="-1"><div class="card">Cargando el simulador…</div></main>
+
+<style>
+/* Test */
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px}.timer.warn{color:var(--ko)}
+.qtext{font-size:19px;line-height:1.45;white-space:pre-line;margin:6px 0 16px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer;min-height:48px;font-size:17px}
+.opt .l{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--pi);font-weight:700}
+.opt.sel{border-color:var(--gr);box-shadow:0 0 0 2px var(--gr) inset}.opt.sel .l{background:var(--gr);color:#fff}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}.opt.ok .l{background:var(--ok);color:#fff}
+.opt.ko{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 10%,var(--card))}.opt.ko .l{background:var(--ko);color:#fff}
+.expl{border-left:4px solid var(--or);background:var(--pi);padding:10px 14px;border-radius:8px;margin:8px 0 14px}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.nums button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
+.nums .r{background:var(--gr);color:#fff;border-color:var(--gr)}.nums .d{box-shadow:0 0 0 2px var(--or) inset}.nums .cur{outline:2px solid var(--ink)}
+.nums .ok{background:var(--ok);color:#fff}.nums .ko{background:var(--ko);color:#fff}
+.memo{white-space:pre-line;font-size:18px;line-height:1.7;background:var(--pi);border-radius:12px;padding:16px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.rev{border-top:1px solid var(--line);padding:12px 0}
+.ref{font-size:13px;color:var(--mute)}
+hl,.hl{background:color-mix(in srgb,var(--or) 30%,transparent);padding:0 2px;border-radius:3px}
+</style>
+
+<style>
+/* Fichas */
+.flip{perspective:1400px;max-width:640px;margin:0 auto}
+.fc{position:relative;height:260px;transform-style:preserve-3d;transition:transform .55s;cursor:pointer}
+.fc.v{transform:rotateY(180deg)}
+.fc>div{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:26px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:1px solid var(--line)}
+.fc .fr{background:var(--card)}.fc .fr p{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(24px,3.4vw,30px);line-height:1.2;margin:0}
+.fc .bk{background:var(--gr2);color:#fff;transform:rotateY(180deg);font-size:18px}
+/* Diálogo */
+dialog{border:0;border-radius:16px;padding:22px;max-width:min(520px,92vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,10,12,.55)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gr2);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:92vw}
+/* Noticias */
+.tl{border-left:3px solid var(--gr);padding-left:18px;margin-left:6px}
+.tl article{position:relative;padding-bottom:18px}
+.tl article::before{content:"";position:absolute;left:-26px;top:6px;width:13px;height:13px;border-radius:50%;background:var(--card);border:3px solid var(--gr)}
+.login{max-width:440px;margin:40px auto}
+</style>
+<dialog id="dlg"><div id="dlgBody"></div><div class="row" id="dlgBtns" style="justify-content:flex-end;margin-top:18px"></div></dialog>
+<div class="foot" id="pie"></div>
+
+<script src="./banco.js"></script>
+<script>/* Generador de psicotécnicos · Simulador Ujieres CCyL
+   Cada ítem: { tipo, q, o:[correcta, d1, d2, d3], e, memo?, memoSeg? }
+   Tipos alineados con las aptitudes de la base del primer ejercicio (convocatoria 2026):
+   inteligencia general, razonamiento práctico, memoria operativa, comprensión verbal,
+   organización y secuenciación, aptitud administrativa, rapidez y atención. */
+(function (root) {
+  const ABC = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split(''); // abecedario español de 27 letras
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
+  const pick = (R, arr) => arr[Math.floor(R() * arr.length)];
+  const shuffle = (R, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function distinctOpts(R, correct, cands) {
+    const out = [String(correct)]; for (const c of shuffle(R, cands.map(String))) { if (out.length === 4) break; if (!out.includes(c)) out.push(c); }
+    let k = 1; while (out.length < 4) { const v = String(Number(correct) + k * (k % 2 ? 1 : -1) * 3); if (!out.includes(v)) out.push(v); k++; }
+    return out;
+  }
+  const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
+
+  // ---------- Series numéricas (inteligencia general) ----------
+  function serieNum(R) {
+    const kind = ri(R, 0, 6); let s = [], next, expl;
+    if (kind === 0) { const a = ri(R, 1, 40), d = pick(R, [3, 4, 5, 6, 7, 8, 9, 11, 12, -3, -4, -6]); for (let i = 0; i < 6; i++) s.push(a + d * i + (d < 0 ? 60 : 0)); next = s[5] + d; expl = `Progresión aritmética: se suma ${d} cada vez.`; }
+    else if (kind === 1) { const a = ri(R, 1, 6), d0 = ri(R, 1, 4), dd = ri(R, 1, 3); let v = a, d = d0; s.push(v); for (let i = 0; i < 5; i++) { v += d; s.push(v); d += dd; } next = v + d; expl = `Las diferencias aumentan de ${dd} en ${dd}: +${d0}, +${d0 + dd}, +${d0 + 2 * dd}…`; }
+    else if (kind === 2) { const a = ri(R, 1, 5), r = pick(R, [2, 3]); let v = a; for (let i = 0; i < 6; i++) { s.push(v); v *= r; } next = s[5] * r; expl = `Progresión geométrica: se multiplica por ${r}.`; if (r === 3) { s = s.slice(0, 5); next = s[4] * r; } }
+    else if (kind === 3) { const a = ri(R, 2, 20), b = ri(R, 30, 60), da = ri(R, 2, 5), db = -ri(R, 2, 4); for (let i = 0; i < 7; i++) s.push(i % 2 === 0 ? a + da * (i / 2) : b + db * ((i - 1) / 2)); next = b + db * 3; expl = `Dos series intercaladas: en las posiciones impares se suma ${da}; en las pares se resta ${-db}.`; }
+    else if (kind === 4) { const a = ri(R, 1, 4), b = ri(R, 1, 5); s = [a, b]; for (let i = 0; i < 5; i++) s.push(s[s.length - 1] + s[s.length - 2]); next = s[6] + s[5]; expl = 'Cada término es la suma de los dos anteriores.'; }
+    else if (kind === 5) { const k = pick(R, [0, 1, -1, 2]); const st = ri(R, 1, 4); for (let i = st; i < st + 6; i++) s.push(i * i + k); next = (st + 6) * (st + 6) + k; expl = `Cuadrados ${k ? (k > 0 ? 'más ' + k : 'menos ' + (-k)) : 'perfectos'}: ${st}², ${st + 1}², ${st + 2}²…`; }
+    else { const a = ri(R, 2, 9), m = 2, p = pick(R, [1, 2, 3, -1]); let v = a; for (let i = 0; i < 6; i++) { s.push(v); v = v * m + p; } next = s[5] * m + p; expl = `Cada término es el anterior por ${m} ${p > 0 ? 'más ' + p : 'menos ' + (-p)}.`; if (Math.abs(next) > 2000) return serieNum(R); }
+    const cands = [next + 1, next - 1, next + 2, next - 2, next + 3, next + 10, next - 10, s[s.length - 1] + (s[s.length - 1] - s[s.length - 2])].filter(x => x !== next);
+    return { tipo: 'series', q: `Continúa la serie: ${s.join(', ')}, ¿?`, o: distinctOpts(R, next, cands), e: expl + ` El siguiente es ${next}.`, check: { serie: s, next } };
+  }
+
+  // ---------- Series de letras ----------
+  function serieLetras(R) {
+    const kind = ri(R, 0, 2); let idx = [], expl, nextI;
+    if (kind === 0) { const a = ri(R, 0, 8), d = ri(R, 2, 4); for (let i = 0; i < 5; i++) idx.push(a + d * i); nextI = a + 5 * d; expl = `Se avanza ${d} posiciones cada vez en el abecedario de 27 letras (con Ñ).`; }
+    else if (kind === 1) { const a = ri(R, 0, 4), d0 = 1; let v = a, d = d0; for (let i = 0; i < 5; i++) { idx.push(v); v += d; d++; } nextI = v; expl = 'Los saltos aumentan de uno en uno: +1, +2, +3, +4, +5 (abecedario con Ñ).'; }
+    else { const a = ri(R, 20, 26), d = ri(R, 2, 3); for (let i = 0; i < 5; i++) idx.push(a - d * i); nextI = a - 5 * d; expl = `Se retrocede ${d} posiciones cada vez (abecedario con Ñ).`; }
+    if (nextI < 0 || nextI > 26 || idx.some(i => i < 0 || i > 26)) return serieLetras(R);
+    const L = idx.map(i => ABC[i]), next = ABC[nextI];
+    const cands = [nextI - 1, nextI + 1, nextI + 2, nextI - 2].filter(i => i >= 0 && i <= 26).map(i => ABC[i]);
+    const o = [next]; for (const x of shuffle(R, cands).concat(shuffle(R, ABC))) if (o.length < 4 && !o.includes(x)) o.push(x);
+    return { tipo: 'series', q: `Continúa la serie de letras: ${L.join(' ')} ¿?`, o, e: expl + ` Sigue la ${next}.`, check: { letras: idx, nextI } };
+  }
+
+  // ---------- Razonamiento práctico / cálculo (situaciones del puesto) ----------
+  function calculo(R) {
+    const k = ri(R, 0, 6); let q, c, e, cands;
+    if (k === 0) { const n = ri(R, 4, 12) * 10, p = pick(R, [10, 15, 20, 25, 30, 40]); c = n * p / 100; q = `De los ${n} visitantes acreditados una mañana, el ${p} % asiste al Pleno. ¿Cuántos asisten?`; e = `${n} × ${p} / 100 = ${fmt(c)}.`; cands = [c + 2, c - 2, n * (p + 10) / 100, c * 2, c + 5]; }
+    else if (k === 1) { const ppm = pick(R, [20, 25, 30, 40, 45, 50]), cop = ppm * ri(R, 3, 12); c = cop / ppm; q = `Una fotocopiadora hace ${ppm} copias por minuto. ¿Cuántos minutos tarda en hacer ${cop} copias?`; e = `${cop} ÷ ${ppm} = ${c} minutos.`; cands = [c + 1, c - 1, c + 2, c * 2]; }
+    else if (k === 2) { const doc = ri(R, 3, 8), proc = ri(R, 4, 12), extra = ri(R, 2, 10); c = doc * proc + extra; q = `Hay que repartir ${doc} documentos a cada uno de los ${proc} miembros de una Comisión y ${extra} copias más para la Mesa. ¿Cuántas copias se necesitan?`; e = `${doc} × ${proc} + ${extra} = ${c}.`; cands = [doc * proc, c + doc, c - extra + 1, (doc + 1) * proc + extra]; }
+    else if (k === 3) { const h = ri(R, 8, 12), m = pick(R, [0, 15, 30, 45]), dur = pick(R, [75, 90, 105, 135, 150, 165]); const tot = h * 60 + m + dur; const hh = Math.floor(tot / 60), mm = tot % 60; const t = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; c = t(tot); q = `Una sesión empieza a las ${h}:${String(m).padStart(2, '0')} y dura ${dur} minutos. ¿A qué hora termina?`; e = `${dur} min = ${Math.floor(dur / 60)} h ${dur % 60} min → termina a las ${c}.`; return { tipo: 'calculo', q, o: [c, t(tot + 15), t(tot - 15), t(tot + 30)], e }; }
+    else if (k === 4) { const a = ri(R, 2, 6), t1 = a * ri(R, 2, 5), b = pick(R, [2, 3, 4].filter(x => x !== a)); c = t1 * a / b; if (!Number.isInteger(c)) return calculo(R); q = `${a} ujieres tardan ${t1} minutos en preparar una sala. ¿Cuánto tardarían ${b} ujieres trabajando al mismo ritmo?`; e = `Proporción inversa: ${a} × ${t1} = ${a * t1} minutos-persona; ÷ ${b} = ${c} min.`; cands = [t1 * b / a, c + 5, c - 5, t1 + (a - b) * 5].filter(x => x > 0 && Number.isInteger(x)); }
+    else if (k === 5) { const pr = pick(R, [1.2, 1.5, 2.5, 3.2, 4.5]), n = ri(R, 3, 9), pago = pick(R, [20, 50]); const tot = Math.round(pr * n * 100) / 100; if (tot >= pago) return calculo(R); c = Math.round((pago - tot) * 100) / 100; q = `Se compran ${n} carpetas a ${fmt(pr)} € cada una y se paga con un billete de ${pago} €. ¿Cuánto dinero sobra?`; e = `${n} × ${fmt(pr)} = ${fmt(tot)} €; ${pago} − ${fmt(tot)} = ${fmt(c)} €.`; const o = [c, c + 1, c - 1, c + 0.5].map(x => fmt(Math.round(x * 100) / 100) + ' €'); return { tipo: 'calculo', q, o, e }; }
+    else { const total = ri(R, 60, 82), pres = ri(R, Math.ceil(total / 2) + 1, total); const nec = Math.floor(total / 2) + 1; c = nec; q = `Una Cámara tiene ${total} miembros. ¿Cuántos votos a favor son necesarios para alcanzar la mayoría absoluta?`; e = `Mayoría absoluta = más de la mitad de los miembros de derecho: ${total} ÷ 2 = ${total / 2} → ${nec}.`; cands = [Math.ceil(total / 2), nec + 1, Math.floor(pres / 2) + 1, nec - 2].filter(x => x !== nec); }
+    return { tipo: 'calculo', q, o: distinctOpts(R, c, cands.filter(x => x > 0 && x !== c)).map(v => fmt(Number(v))), e };
+  }
+
+  // ---------- Memoria operativa inmediata ----------
+  const NOMBRES = ['Lucía Andrés', 'Mario Castaño', 'Elena Pardo', 'Javier Lobo', 'Sara Merino', 'Pablo Ibáñez', 'Nuria Sastre', 'Óscar Vela', 'Irene Toral', 'Rubén Gil', 'Marta Rey', 'Diego Arranz'];
+  const SALAS = ['Sala de Comisiones 1', 'Sala de Comisiones 2', 'Sala de Prensa', 'Biblioteca', 'Salón de Plenos', 'Sala Europa', 'Despacho 214', 'Registro General'];
+  const OBJ = ['un sobre', 'una carpeta azul', 'tres expedientes', 'una caja', 'un paquete', 'dos dosieres'];
+  function memoria(R) {
+    const n = 4, rows = [];
+    const ns = shuffle(R, NOMBRES).slice(0, n), ss = shuffle(R, SALAS).slice(0, n), os = shuffle(R, OBJ).slice(0, n);
+    for (let i = 0; i < n; i++) { const h = ri(R, 9, 13), m = pick(R, ['00', '15', '30', '45']); rows.push({ nom: ns[i], sala: ss[i], obj: os[i], hora: `${h}:${m}` }); }
+    const memo = rows.map(r => `${r.hora} · ${r.nom} → ${r.sala} · ${r.obj}`).join('\n');
+    const t = pick(R, rows), k = ri(R, 0, 2);
+    let q, c, others;
+    if (k === 0) { q = `¿A qué sala había que llevar el encargo de ${t.nom}?`; c = t.sala; others = rows.filter(r => r !== t).map(r => r.sala); }
+    else if (k === 1) { q = `¿A qué hora era el encargo para la ${t.sala.startsWith('Sala') ? '' : ''}${t.sala}?`; c = t.hora; others = rows.filter(r => r !== t).map(r => r.hora); }
+    else { q = `¿Qué había que entregar a ${t.nom}?`; c = t.obj; others = rows.filter(r => r !== t).map(r => r.obj); }
+    const o = [c]; for (const x of others) if (!o.includes(x) && o.length < 4) o.push(x);
+    const pool = k === 0 ? SALAS : k === 1 ? ['9:00', '9:30', '10:15', '11:45', '12:30', '13:15'] : OBJ;
+    for (const x of shuffle(R, pool)) if (o.length < 4 && !o.includes(x)) o.push(x);
+    return { tipo: 'memoria', memo, memoSeg: 20, q, o, e: `El dato era: ${t.hora} · ${t.nom} → ${t.sala} · ${t.obj}.` };
+  }
+
+  // ---------- Organización y secuenciación: orden alfabético ----------
+  const APELL = ['García', 'Garrido', 'Gallego', 'Gálvez', 'Martín', 'Martínez', 'Marín', 'Mateos', 'Sánchez', 'Sanz', 'Santos', 'Sancho', 'Pérez', 'Peña', 'Pereda', 'Pedrosa', 'Rodríguez', 'Rodrigo', 'Román', 'Rojo', 'López', 'Lorenzo', 'Lozano', 'Llorente', 'Núñez', 'Muñoz', 'Muñiz', 'Ordóñez', 'Ortega', 'Ortiz'];
+  const norm = s => s.normalize('NFD').replace(/(?![̃])[̀-ͯ]/g, '').normalize('NFC').toLowerCase();
+  const cmp = (a, b) => { // orden español: Ñ tras N; tildes no cuentan
+    const A = norm(a), B = norm(b), ord = c => { const i = 'abcdefghijklmnñopqrstuvwxyz'.indexOf(c); return i < 0 ? c.charCodeAt(0) + 100 : i; };
+    for (let i = 0; i < Math.min(A.length, B.length); i++) { if (A[i] !== B[i]) return ord(A[i]) - ord(B[i]); } return A.length - B.length; };
+  function alfabetico(R) {
+    const fam = pick(R, [APELL.slice(0, 8), APELL.slice(8, 16), APELL.slice(16, 24), APELL.slice(20, 30)]);
+    const set = shuffle(R, fam).slice(0, 5); const sorted = set.slice().sort(cmp); const pos = ri(R, 2, 4);
+    const c = sorted[pos - 1]; const o = [c, ...shuffle(R, set.filter(x => x !== c)).slice(0, 3)];
+    return { tipo: 'organizacion', q: `Si ordenas alfabéticamente estos apellidos, ¿cuál ocupa el ${['', 'primer', 'segundo', 'tercer', 'cuarto', 'quinto'][pos]} lugar?\n${set.join(' · ')}`, o, e: `Orden: ${sorted.join(' → ')}. Las tildes no alteran el orden y la Ñ va después de la N.`, check: { sorted } };
+  }
+  function cronologico(R) {
+    const ds = new Set(); while (ds.size < 4) ds.add(`${ri(R, 1, 28)}/${ri(R, 1, 12)}/${pick(R, [2025, 2026, 2027])}`);
+    const arr = [...ds]; const key = d => { const [a, b, c] = d.split('/').map(Number); return c * 10000 + b * 100 + a; };
+    const sorted = arr.slice().sort((x, y) => key(x) - key(y)); const askOld = R() < 0.5; const c = askOld ? sorted[0] : sorted[3];
+    return { tipo: 'organizacion', q: `Estos escritos tienen fecha de registro ${arr.join(', ')}. ¿Cuál es el ${askOld ? 'más antiguo' : 'más reciente'}?`, o: [c, ...arr.filter(x => x !== c)], e: `Ordenados: ${sorted.join(' → ')}. Compara primero el año, luego el mes y por último el día.` };
+  }
+
+  // ---------- Aptitud administrativa: archivo por códigos y verificación de datos ----------
+  function archivo(R) {
+    const cuts = ['A–E', 'F–L', 'M–Q', 'R–Z']; const ranges = [['a', 'e'], ['f', 'l'], ['m', 'q'], ['r', 'z']];
+    const ap = pick(R, APELL.concat(['Fernández', 'Hernández', 'Iglesias', 'Velasco', 'Benito', 'Calvo', 'Domínguez', 'Quintana', 'Ugarte', 'Vidal', 'Alonso', 'Esteban', 'Jiménez']));
+    const f = norm(ap)[0]; let idx = ranges.findIndex(([a, b]) => f >= a && f <= b && !(f === 'ñ'));
+    if (f === 'ñ') idx = 2; const año = pick(R, [2024, 2025, 2026]); const arm = pick(R, ['Armario 1', 'Armario 2']);
+    const c = `${arm}, cajón ${cuts[idx]}`;
+    const o = [c]; for (const k of shuffle(R, [0, 1, 2, 3])) if (k !== idx && o.length < 4) o.push(`${arm}, cajón ${cuts[k]}`);
+    return { tipo: 'administrativa', q: `Los expedientes de ${año} se archivan en el ${arm}, en cajones por la inicial del primer apellido: A–E, F–L, M–Q y R–Z. ¿Dónde va el expediente de «${ap}»?`, o, e: `«${ap}» empieza por ${ap[0]} → cajón ${cuts[idx]}.` };
+  }
+  function verificar(R) {
+    const base = `${pick(R, ['C/', 'Avda.', 'Pza.'])} ${pick(R, ['Mayor', 'Real', 'Santiago', 'Las Cortes', 'Colón', 'Zorrilla'])}, ${ri(R, 1, 99)}, ${ri(R, 47001, 47015)} ${pick(R, ['Valladolid', 'Palencia', 'Burgos'])}`;
+    const mut = s => { const t = s.split(''); const i = ri(R, 0, t.length - 1); const ch = t[i]; if (/\d/.test(ch)) t[i] = String((+ch + ri(R, 1, 8)) % 10); else if (/[a-z]/.test(ch)) t[i] = pick(R, 'aeiourlnst'.split('').filter(x => x !== ch)); else return mut(s); return t.join('') === s ? mut(s) : t.join(''); };
+    const ds = new Set(); while (ds.size < 3) { const m = mut(base); if (m !== base) ds.add(m); }
+    return { tipo: 'administrativa', q: `¿Cuál de estas direcciones es EXACTAMENTE igual a la del modelo?\nModelo: ${base}`, o: [base, ...ds], e: 'Compara carácter a carácter: las otras tres tienen una letra o un número cambiado.' };
+  }
+
+  // ---------- Rapidez y atención ----------
+  function contar(R) {
+    const sym = pick(R, ['b', 'd', 'p', 'q']); const others = ['b', 'd', 'p', 'q'].filter(x => x !== sym);
+    const len = 30; let s = ''; let n = 0; for (let i = 0; i < len; i++) { if (R() < 0.3) { s += sym; n++; } else s += pick(R, others); }
+    const grouped = s.match(/.{1,5}/g).join(' ');
+    return { tipo: 'atencion', q: `¿Cuántas veces aparece la letra «${sym}» en esta línea?\n${grouped}`, o: distinctOpts(R, n, [n + 1, n - 1, n + 2, n - 2].filter(x => x >= 0)), e: `Aparece ${n} veces. Truco: cuenta por grupos de cinco.`, check: { s, sym, n } };
+  }
+  function pares(R) {
+    const pairs = []; let iguales = 0;
+    for (let i = 0; i < 6; i++) { const a = String(ri(R, 10000, 99999)) + pick(R, ['-A', '-B', '-C', '-K']); let b = a; if (R() < 0.5) { const t = a.split(''); const j = ri(R, 0, 4); t[j] = String((+t[j] + ri(R, 1, 8)) % 10); b = t.join(''); } if (a === b) iguales++; pairs.push(`${a}  |  ${b}`); }
+    return { tipo: 'atencion', q: `¿Cuántas parejas son exactamente iguales?\n${pairs.join('\n')}`, o: distinctOpts(R, iguales, [iguales + 1, iguales - 1, iguales + 2, 6 - iguales].filter(x => x >= 0 && x <= 6)), e: `Hay ${iguales} parejas idénticas.` };
+  }
+
+  // ---------- Comprensión verbal (banco redactado a mano) ----------
+  const VERBAL = [
+    ['sinónimo', 'DILIGENTE', 'Cuidadoso', 'Perezoso', 'Distante', 'Ruidoso'],
+    ['sinónimo', 'EFÍMERO', 'Pasajero', 'Duradero', 'Enorme', 'Oscuro'],
+    ['sinónimo', 'SOSLAYAR', 'Esquivar', 'Afrontar', 'Iluminar', 'Sujetar'],
+    ['sinónimo', 'PROBO', 'Honrado', 'Probable', 'Ensayado', 'Pobre'],
+    ['sinónimo', 'ACATAR', 'Obedecer', 'Atacar', 'Acortar', 'Rechazar'],
+    ['sinónimo', 'DIRIMIR', 'Resolver', 'Dirigir', 'Disminuir', 'Redimir'],
+    ['sinónimo', 'EXHAUSTIVO', 'Completo', 'Agotado', 'Excesivo', 'Rápido'],
+    ['sinónimo', 'PERENTORIO', 'Urgente', 'Perpetuo', 'Pasajero', 'Dudoso'],
+    ['sinónimo', 'INOCUO', 'Inofensivo', 'Inútil', 'Ingenuo', 'Peligroso'],
+    ['sinónimo', 'SUBSANAR', 'Corregir', 'Sumergir', 'Subrayar', 'Sustituir'],
+    ['sinónimo', 'CONSPICUO', 'Ilustre', 'Sospechoso', 'Escondido', 'Conciso'],
+    ['sinónimo', 'PRESCRIBIR', 'Ordenar', 'Describir', 'Inscribir', 'Prohibir'],
+    ['antónimo', 'PROLIJO', 'Conciso', 'Extenso', 'Ordenado', 'Limpio'],
+    ['antónimo', 'LOCUAZ', 'Callado', 'Hablador', 'Loco', 'Lejano'],
+    ['antónimo', 'ESCASEZ', 'Abundancia', 'Carencia', 'Pobreza', 'Ausencia'],
+    ['antónimo', 'DERROCHAR', 'Ahorrar', 'Gastar', 'Malgastar', 'Dilapidar'],
+    ['antónimo', 'EFÍMERO', 'Perdurable', 'Breve', 'Fugaz', 'Momentáneo'],
+    ['antónimo', 'SUMISO', 'Rebelde', 'Dócil', 'Obediente', 'Manso'],
+    ['antónimo', 'AFABLE', 'Antipático', 'Amable', 'Cordial', 'Simpático'],
+    ['antónimo', 'OPACO', 'Transparente', 'Oscuro', 'Turbio', 'Sombrío'],
+    ['antónimo', 'ESTÉRIL', 'Fértil', 'Árido', 'Infecundo', 'Yermo'],
+    ['antónimo', 'RATIFICAR', 'Desautorizar', 'Confirmar', 'Aprobar', 'Corroborar'],
+    ['analogía', 'Ley es a Cortes como sentencia es a…', 'Tribunal', 'Abogado', 'Cárcel', 'Delito'],
+    ['analogía', 'Procurador es a Cortes como concejal es a…', 'Ayuntamiento', 'Diputación', 'Senado', 'Junta'],
+    ['analogía', 'Martillo es a clavo como destornillador es a…', 'Tornillo', 'Madera', 'Herramienta', 'Tuerca'],
+    ['analogía', 'Pleno es a Cortes como Consejo de Gobierno es a…', 'Junta', 'Ayuntamiento', 'Senado', 'Consejería'],
+    ['analogía', 'Biblioteca es a libros como archivo es a…', 'Documentos', 'Lectores', 'Estanterías', 'Bibliotecarios'],
+    ['analogía', 'Frío es a calor como silencio es a…', 'Ruido', 'Paz', 'Quietud', 'Calma'],
+    ['intruso', '¿Qué palabra no pertenece al grupo?: Pleno, Comisión, Mesa, Sentencia', 'Sentencia', 'Pleno', 'Comisión', 'Mesa'],
+    ['intruso', '¿Qué palabra no pertenece al grupo?: Ávila, Soria, Zamora, Logroño', 'Logroño', 'Ávila', 'Soria', 'Zamora'],
+    ['intruso', '¿Qué palabra no pertenece al grupo?: grapadora, taladradora, archivador, tijeras, sartén', 'Sartén', 'Grapadora', 'Archivador', 'Tijeras'],
+    ['intruso', '¿Qué palabra no pertenece al grupo?: decreto, ley, orden, tribunal', 'Tribunal', 'Decreto', 'Ley', 'Orden'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Exhaustivo', 'Exaustivo', 'Exhaustibo', 'Esaustivo'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Absorber', 'Absorver', 'Asorber', 'Avsorber'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Vehículo', 'Veículo', 'Behículo', 'Vehiculo'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Adecuado', 'Adequado', 'Adécuado', 'Hadecuado'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Excepción', 'Excección', 'Exepción', 'Escepción'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Hierba', 'Yerva', 'Hyerba', 'Ierba'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Desahucio', 'Desaucio', 'Deshaucio', 'Desahúcio'],
+    ['ortografía', '¿Qué palabra está bien escrita?', 'Convalidación', 'Combalidación', 'Convalidasión', 'Conbalidación'],
+    ['significado', '¿Qué significa «quórum»?', 'Número mínimo de miembros presentes para que un órgano pueda decidir', 'Votación secreta por papeletas', 'Reunión de todos los portavoces', 'Mayoría de dos tercios'],
+    ['significado', '¿Qué significa «sesión plenaria»?', 'Reunión de todos los miembros de la Cámara', 'Reunión de una comisión reducida', 'Reunión de la Mesa y los portavoces', 'Reunión sin público'],
+    ['significado', '¿Qué significa «custodiar»?', 'Guardar con cuidado y vigilancia', 'Entregar a otra persona', 'Destruir un documento', 'Registrar una entrada'],
+    ['significado', '¿Qué significa «acreditar» a una persona?', 'Darle un documento que la autoriza a entrar o actuar', 'Prestarle dinero', 'Darle la palabra en el Pleno', 'Expulsarla de un recinto'],
+  ];
+  function verbal(R, i) {
+    const v = VERBAL[i == null ? Math.floor(R() * VERBAL.length) : i];
+    const [cat, w, c, ...d] = v;
+    const q = cat === 'sinónimo' ? `Sinónimo de ${w}:` : cat === 'antónimo' ? `Antónimo de ${w}:` : w;
+    return { tipo: 'verbal', q, o: [c, ...d], e: `${cat[0].toUpperCase() + cat.slice(1)}: la respuesta es «${c}».` };
+  }
+
+  const GEN = { series: [serieNum, serieNum, serieLetras], calculo: [calculo], memoria: [memoria], verbal: [verbal], organizacion: [alfabetico, cronologico], administrativa: [archivo, verificar], atencion: [contar, pares] };
+  const TIPOS = { series: 'Series (inteligencia general)', calculo: 'Razonamiento práctico y cálculo', memoria: 'Memoria inmediata', verbal: 'Comprensión verbal', organizacion: 'Organización y secuenciación', administrativa: 'Aptitud administrativa', atencion: 'Rapidez y atención' };
+  function generar(tipos, n, seed) {
+    const R = rng(seed || (Date.now() ^ (Math.random() * 1e9))); const out = []; const seen = new Set(); let guard = 0;
+    while (out.length < n && guard++ < n * 50) { const t = tipos[out.length % tipos.length]; const g = pick(R, GEN[t]); const it = g(R); if (seen.has(it.q)) continue; seen.add(it.q); if (new Set(it.o).size !== 4) continue; out.push(it); }
+    return shuffle(R, out);
+  }
+  const API = { generar, TIPOS, VERBAL, _gen: GEN, _rng: rng, _cmp: cmp };
+  if (typeof module !== 'undefined') module.exports = API; else root.GENPSICO = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script type="module">
+/* ===================== CONFIGURACIÓN DE FIREBASE =====================
+   Pega aquí la configuración de tu app web de Firebase
+   (Consola de Firebase → Configuración del proyecto → Tus apps → SDK de Firebase → Configuración).
+   Mientras tenga "PEGA_AQUI", la app funciona sin cuenta y guarda solo en este navegador. */
+const firebaseConfig = {
+  apiKey: "PEGA_AQUI",
+  authDomain: "PEGA_AQUI.firebaseapp.com",
+  projectId: "PEGA_AQUI",
+  storageBucket: "PEGA_AQUI.appspot.com",
+  messagingSenderId: "PEGA_AQUI",
+  appId: "PEGA_AQUI"
+};
+const FIREBASE_VERSION = "10.12.2"; // SDK modular desde gstatic, sin compilar
+/* =================== FIN DE LA CONFIGURACIÓN DE FIREBASE =================== */
+
+if(typeof TEST==='undefined'||typeof CONFIG==='undefined'){document.getElementById('main').innerHTML='<div class="card"><h2>Falta banco.js</h2><p>Sube <b>banco.js</b> a la misma carpeta que index.html.</p></div>';throw new Error('banco.js no cargado')}
+const C=CONFIG, GEN=window.GENPSICO;
+const _N=typeof NOTICIAS!=='undefined'?NOTICIAS:[], _P=typeof PROXIMOS!=='undefined'?PROXIMOS:[], _CB=typeof CAMBIOS!=='undefined'?CAMBIOS:[];
+const BANCOPS=typeof PSICO!=='undefined'?PSICO:[];
+const tn=t=>String(TEMAS[t].nombre).replace(/^Tema\s*\d+\s*·\s*/,'');
+const $=s=>document.querySelector(s), main=$('#main');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTxt=s=>esc(s).replace(/~([^~]+)~/g,'<span class="hl">$1</span>');
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+TEST.forEach(p=>p.id='t'+p.t+'-'+hash(p.q));FICHAS.forEach(f=>f.id='f'+f.t+'-'+hash(f.f));
+const byId=Object.fromEntries(TEST.map(p=>[p.id,p]));
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nota=(A,F,N)=>N?Math.max(0,(A-F*C.penalizacion)/N*100):0;
+const r1=x=>Math.round(x*10)/10;
+document.getElementById('pie').innerHTML=`Material de estudio <b>no oficial</b>. Las preguntas no son las del examen real: la referencia son las bases de la convocatoria (${esc(C.convocatoria)}) y la normativa vigente. ${esc(C.versionNormas||"")}. Banco actual: ${esc(C.bloque)} · ${TEST.length} preguntas, ${FICHAS.length} fichas, ${BANCOPS.length} psicotécnicos de banco y más psicotécnicos generados sin límite.`;
+
+/* ---------- Estado ---------- */
+const nuevo=nombre=>({v:1,nombre:nombre||'',upd:0,aj:{fecha:'',corte:C.corteDefecto,estudiados:[],reforzar:[]},q:{},ps:{},hist:[],fi:{},dias:[]});
+let S=nuevo();
+const Store={mode:'local',key:'sim_'+C.id,user:null,ref:null,fb:null,timer:null,status:'',escribiendo:false,pend:false,
+  cacheKey(){return this.key+'_'+(this.user?this.user.uid:'local')},
+  readCache(){try{const j=localStorage.getItem(this.cacheKey());return j?JSON.parse(j):null}catch(e){return null}},
+  writeCache(){try{localStorage.setItem(this.cacheKey(),JSON.stringify(S))}catch(e){}},
+  save(){S.upd=Date.now();this.writeCache();clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),1500)},
+  async flush(){if(this.mode!=='firebase'||!this.ref){this.status='Guardado en este navegador';paintChip();return}
+    if(this.escribiendo){this.pend=true;return}this.escribiendo=true;
+    try{await this.fb.setDoc(this.ref,documento());this.status='Guardado en tu cuenta'}catch(e){this.status='Sin conexión: se sincronizará al volver';console.warn(e)}
+    this.escribiendo=false;paintChip();if(this.pend){this.pend=false;this.flush()}}
+};
+/* Documento users/{uid}: progreso completo + resumen legible (nivel, probabilidad y mapa de calor) */
+function documento(){const m=modelo(),calor={};for(const t in TEMAS){const s=statsTema(t);calor['T'+t]={respondidas:s.n,acierto:s.n?Math.round(100*s.a/s.n):null}}
+  const fall=[],marc=[];for(const [id,v] of Object.entries(S.q)){if(v[1]>0&&v[1]>=v[0])fall.push(id);if(v[3]===1)marc.push(id)}
+  return {v:1,nombre:S.nombre||'',email:(Store.user&&Store.user.email)||'',upd:S.upd||Date.now(),aj:S.aj,q:S.q,ps:S.ps,hist:S.hist,fi:S.fi,dias:S.dias,
+    falladas:fall,marcadas:marc,resumen:{nivel:m.nivel,probAprobar:Math.round(m.pApr*100),probPlaza:Math.round(m.pPlaza*100),notaTemario:Math.round(m.ST),notaPsico:Math.round(m.SP),calor}}}
+function merge(a,b){return (!a)?b:(!b)?a:((a.upd||0)>=(b.upd||0)?a:b)}
+function fix(o){const d=nuevo(o&&o.nombre);if(!o)return d;o={v:1,nombre:o.nombre||'',upd:o.upd||0,aj:o.aj||{},q:o.q||{},ps:o.ps||{},hist:o.hist||[],fi:o.fi||{},dias:o.dias||[]};for(const k in d)if(o[k]==null)o[k]=d[k];for(const k in d.aj)if(o.aj[k]==null)o.aj[k]=d.aj[k];return o}
+
+/* ---------- Utilidades de interfaz ---------- */
+function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function dialogo(html,btns){return new Promise(res=>{const d=$('#dlg');$('#dlgBody').innerHTML=html;const b=$('#dlgBtns');b.innerHTML='';
+  btns.forEach(([t,v,cls])=>{const x=document.createElement('button');x.className='btn '+(cls||'');x.textContent=t;x.onclick=()=>{d.close();res(v)};b.appendChild(x)});
+  d.onclose=()=>res(null);d.showModal()})}
+function paintChip(){const u=Store.user;$('#perfilChip').textContent=u?(u.displayName||u.email||'Mi cuenta')+' · ☁':Store.mode==='login'?'Sin sesión':'💾 Sin cuenta (este navegador)';$('#salir').hidden=!u}
+
+/* ---------- Estadísticas y probabilidad ---------- */
+function statsTema(t){let a=0,f=0,vistas=0;const ids=TEST.filter(p=>p.t==t);for(const p of ids){const s=S.q[p.id];if(s){a+=s[0];f+=s[1];vistas++}}return {a,f,n:a+f,vistas,total:ids.length,p:(a+1.5)/(a+f+6)}}
+const Phi=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+function modelo(){
+  let W=0,sT=0,N=0,cov=0;
+  for(const t in TEMAS){const w=TEMAS[t].peso;W+=w;const st=statsTema(t);N+=st.n;
+    sT+=w*Math.max(0,st.p-(1-st.p)/3);cov+=w*(st.total?Math.min(1,st.vistas/Math.max(25,st.total)):0)}
+  const ST=100*sT/W, cober=cov/W;
+  let pa=0,pf=0,seg=0;for(const k in S.ps){pa+=S.ps[k][0];pf+=S.ps[k][1];seg+=S.ps[k][2]||0}
+  const pn=pa+pf, pp=(pa+1.5)/(pn+6), obj=C.minPsico*60/C.nPsico, vel=pn?Math.min(1,obj/Math.max(1,seg/pn)):1;
+  const SP=100*Math.max(0,pp-(1-pp)/3)*vel;
+  const sdT=6+30/Math.sqrt(1+N/20), sdP=6+30/Math.sqrt(1+pn/20);
+  const pApr=Phi((ST-50)/sdT)*Phi((SP-50)/sdP);
+  const corte=+S.aj.corte||C.corteDefecto, pPlaza=Phi((ST+SP-corte)/Math.hypot(sdT,sdP));
+  const d14=new Set(S.dias.filter(d=>(Date.now()-new Date(d+'T12:00').getTime())<14*864e5)).size;
+  const nivel=Math.round(100*(.35*cober+.45*Math.min(1,(ST+SP)/2/85)+.2*Math.min(1,d14/10)));
+  return {ST,SP,pApr,pPlaza,nivel,cober,N,pn,d14,vel}
+}
+function racha(){const set=new Set(S.dias);let n=0;const d=new Date();if(!set.has(hoy()))d.setDate(d.getDate()-1);
+  for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(set.has(k)){n++;d.setDate(d.getDate()-1)}else break}return n}
+function color(p,n){if(!n)return 'var(--seat)';return p>=.75?'var(--ok)':p>=.5?'var(--am)':'var(--ko)'}
+
+/* ---------- Navegación ---------- */
+const VISTAS=[['panel','Panel'],['test','Test de temario'],['psico','Psicotécnico'],['simulacro','Simulacro oficial'],['fichas','Fichas'],['fallos','Repaso de fallos'],['temario','Temario'],['noticias','Noticias'],['perfil','Mi perfil']];
+let vista='panel', enCurso=null;
+function navPaint(){$('#nav').innerHTML=VISTAS.map(([k,t])=>`<button type="button" data-v="${k}" ${k===vista?'aria-current="page"':''}>${t}</button>`).join('')}
+$('#nav').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(enCurso&&!(await dialogo('<h3>¿Salir del test?</h3><p>Perderás las respuestas de este intento.</p>',[['Seguir con el test',0,'sec'],['Salir',1]])))return;
+  ir(b.dataset.v)});
+$('#perfilChip').onclick=()=>{if(Store.user||Store.mode==='local')ir('perfil')};
+function ir(v){stopTimer();enCurso=null;vista=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}navPaint();(R[v]||R.panel)();main.focus({preventScroll:true});scrollTo(0,0)}
+
+/* ---------- Vistas ---------- */
+const R={};
+R.panel=()=>{
+  const m=modelo(),rc=racha(),tot=Object.values(S.q).reduce((s,x)=>s+x[0]+x[1],0),ac=Object.values(S.q).reduce((s,x)=>s+x[0],0);
+  const fe=S.aj.fecha||C.fechaMinExamen, dias=Math.max(0,Math.ceil((new Date(fe+'T09:00')-Date.now())/864e5));
+  const pct=Math.round(m.pApr*100);
+  const msg=!tot&&!m.pn?'Empieza por un test corto del Tema 1 y un bloque de series: en diez minutos tendrás tu primera estimación.':
+    m.nivel<25?'Buen arranque. Cada pregunta enciende escaños: sigue a diario y verás cómo sube.':
+    m.nivel<50?'Vas cogiendo ritmo. Céntrate en los temas en rojo y mantén la racha.':
+    m.nivel<75?'Estás en zona de aprobado. Ahora toca subir nota para competir por la plaza.':'Nivel de plaza a la vista. Simulacros completos y repaso de fallos hasta el examen.';
+  main.innerHTML=`
+  <section class="card hero">
+    <div><div class="hemi" id="hemi"><svg id="hemiSvg" role="img" aria-label="Hemiciclo de 82 escaños: ${Math.round(m.nivel*.82)} encendidos"></svg>
+      <div class="c"><b>${pct} %</b></div></div><p class="small mute" style="text-align:center;margin:8px 0 0">probabilidad estimada de aprobar los dos ejercicios</p></div>
+    <div><h1>${S.nombre?esc(S.nombre)+', vas':'Vas'} por el escaño ${Math.round(m.nivel*.82)} de 82</h1>
+      <p class="msg">${msg}</p>
+      <p class="small mute">Nivel de preparación: <b>${m.nivel} %</b> · nota estimada en temario <b>${Math.round(m.ST)}</b> y en psicotécnico <b>${Math.round(m.SP)}</b> sobre 100 · opciones de plaza (corte ${esc(S.aj.corte)}/200): <b>${Math.round(m.pPlaza*100)} %</b></p>
+      <div class="bar" aria-hidden="true"><i style="width:${m.nivel}%"></i></div>
+      <div class="row" style="margin-top:16px"><button class="btn" data-go="test">Hacer un test</button><button class="btn sec" data-go="psico">Psicotécnico</button><button class="btn ghost" data-go="fichas">Fichas</button></div></div>
+  </section>
+  <section class="grid g4">
+    <div class="card kpi"><b>${tot}</b><span>preguntas de temario respondidas</span></div>
+    <div class="card kpi"><b>${tot?Math.round(100*ac/tot):0} %</b><span>de acierto en temario</span></div>
+    <div class="card kpi"><b>${rc} ${rc===1?'día':'días'}</b><span>de racha de estudio</span></div>
+    <div class="card kpi"><b>${dias}</b><span>días hasta ${S.aj.fecha?'tu examen':'el primer examen posible'} (${fe.split('-').reverse().join('/')})</span></div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h3>Mapa de calor por temas</h3><p class="small mute">Gris: sin practicar · rojo &lt; 50 % · ámbar 50-75 % · verde ≥ 75 %. Pulsa un tema para practicarlo.</p><div class="heat" id="heat"></div></div>
+    <div class="card"><h3>Tu evolución</h3><p class="small mute">Nota sobre 100 de cada test y simulacro (línea discontinua: mínimo de 50).</p><div class="fig" id="evo"><svg id="evoSvg" role="img" aria-label="Evolución de notas"></svg></div></div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h3>Qué te conviene hacer ahora</h3><ol id="recos"></ol></div>
+    <div class="card"><h3>Logros</h3><div class="logros" id="logros"></div></div>
+  </section>`;
+  main.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
+  // mapa de calor
+  $('#heat').innerHTML=Object.keys(TEMAS).map(t=>{const s=statsTema(t);const p=s.n?s.a/s.n:0;
+    return `<button type="button" data-t="${t}" style="background:${color(p,s.n)};${s.n?'':'color:var(--mute)'}" title="${esc(tn(t))}">T${t}<small>${s.total?(s.n?Math.round(p*100)+' %':'—'):'pronto'}</small></button>`}).join('');
+  $('#heat').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t;if(!TEST.some(p=>p.t===t)){toast('Este tema llega en el próximo bloque del banco');return}iniciarTest({temas:[t],n:10,inmediata:true,crono:false,titulo:'Tema '+t})};
+  // recomendaciones
+  const rec=[];const cand=Object.keys(TEMAS).filter(t=>TEST.some(p=>p.t==t)).map(t=>({t,s:statsTema(t),w:TEMAS[t].peso})).sort((a,b)=>b.w*(1-b.s.p)-a.w*(1-a.s.p));
+  if(cand[0])rec.push(`Test de 20 preguntas del <b>Tema ${cand[0].t}</b> (${esc(tn(cand[0].t))}): es donde más nota puedes ganar.`);
+  if(m.pn<60)rec.push('Un bloque de 20 psicotécnicos cronometrado: el primer ejercicio es el filtro y solo pasan 100.');else if(m.vel<1)rec.push('Psicotécnicos: aciertas, pero vas lento. Practica con el temporizador activado.');
+  const fall=Object.entries(S.q).filter(([id,s])=>s[1]>s[0]&&byId[id]).length;if(fall)rec.push(`Repasa tus <b>${fall}</b> preguntas falladas en «Repaso de fallos».`);
+  if(!S.hist.some(h=>h.modo==='sim'))rec.push('Cuando lleves 200 preguntas, haz tu primer simulacro oficial de 120 minutos.');
+  rec.push('Diez minutos de fichas al día fijan plazos, mayorías y cifras.');
+  $('#recos').innerHTML=rec.slice(0,4).map(x=>`<li style="margin-bottom:8px">${x}</li>`).join('');
+  // logros
+  const L=[['Primer paso','Completa tu primer test',S.hist.length>0],['Cien','100 preguntas de temario',tot>=100],['Quinientas','500 preguntas de temario',tot>=500],['Constancia','Racha de 3 días',rc>=3],['Disciplina','Racha de 7 días',rc>=7],['Aprobado','Un test de 20 o más con 50 o más',S.hist.some(h=>h.n>=20&&h.nota>=50)],['Notable','Un test de 20 o más con 70 o más',S.hist.some(h=>h.n>=20&&h.nota>=70)],['Simulacro superado','Simulacro oficial con 50 o más',S.hist.some(h=>h.modo==='sim'&&h.nota>=50)],['Dominio','Un tema al 85 % o más (40 resp.)',Object.keys(TEMAS).some(t=>{const s=statsTema(t);return s.n>=40&&s.a/s.n>=.85})],['Cerebro rápido','100 psicotécnicos',m.pn>=100]];
+  $('#logros').innerHTML=L.map(([t,d,on])=>`<div class="logro ${on?'on':'off'}" title="${esc(d)}"><b>${on?'★':'☆'} ${t}</b><br><span class="small mute">${d}</span></div>`).join('');
+  dibujarHemi(m.nivel);dibujarEvo();
+};
+function dibujarHemi(nivel){const s=$('#hemiSvg');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const tot=82,on=Math.round(tot*nivel/100),Rm=Math.min(W/2,H)*.96,R0=Rm*.5,nr=5,cx=W/2,cy=H-2;
+  const radii=[...Array(nr)].map((_,i)=>R0+(Rm-R0)*i/(nr-1)),sum=radii.reduce((a,b)=>a+b,0);
+  let cnt=radii.map(r=>Math.round(tot*r/sum));cnt[nr-1]+=tot-cnt.reduce((a,b)=>a+b,0);
+  const seats=[];radii.forEach((r,ri)=>{const n=cnt[ri];for(let i=0;i<n;i++){const a=Math.PI-Math.PI*(i+.5)/n;seats.push({x:cx+r*Math.cos(a),y:cy-r*Math.sin(a),a})}});
+  seats.sort((p,q)=>q.a-p.a||0);const rad=Math.max(3.5,(Rm-R0)/(nr-1)*.34);let out='';
+  seats.forEach((p,i)=>{out+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${i<on?'var(--gr)':'var(--seat)'}"/>`});
+  out+=`<rect x="${cx-R0*.6}" y="${cy-6}" width="${R0*1.2}" height="6" rx="3" fill="var(--or)"/>`;
+  s.innerHTML=out};draw();if(window._roH)window._roH.disconnect();window._roH=new ResizeObserver(draw);window._roH.observe(s)}
+function dibujarEvo(){const s=$('#evoSvg');const h=S.hist.slice(-30);const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  if(!h.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="15">Aquí verás tu progreso tras el primer test</text>`;return}
+  const L=34,B=24,T=10,Rr=10,x=i=>L+(W-L-Rr)*(h.length===1?.5:i/(h.length-1)),y=v=>T+(H-T-B)*(1-v/100);let o='';
+  [0,50,100].forEach(v=>o+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===50?'stroke-dasharray="5 4" stroke="var(--or)"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`);
+  const ser=(f,col)=>{const pts=h.map((e,i)=>[i,e]).filter(([i,e])=>f(e));if(!pts.length)return;o+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pts.map(([i,e])=>x(i)+','+y(e.nota)).join(' ')}"/>`;pts.forEach(([i,e])=>o+=`<circle cx="${x(i)}" cy="${y(e.nota)}" r="4.5" fill="${col}"><title>${esc(e.tit)}: ${r1(e.nota)}</title></circle>`)};
+  ser(e=>!e.psico,'var(--gr)');ser(e=>e.psico,'var(--or)');
+  o+=`<text x="${L}" y="${H-4}" font-size="12" fill="var(--gr)">● Temario</text><text x="${L+80}" y="${H-4}" font-size="12" fill="var(--or)">● Psicotécnico</text>`;s.innerHTML=o};
+  draw();if(window._roE)window._roE.disconnect();window._roE=new ResizeObserver(draw);window._roE.observe(s)}
+
+/* ---------- Selección de temas ---------- */
+function selectorTemas(sel){const disp=t=>TEST.some(p=>p.t==t);
+  return `<div class="row" style="margin-bottom:6px"><button type="button" class="btn ghost" data-a="todos">Marcar todos</button><button type="button" class="btn ghost" data-a="estud">Solo los estudiados</button><button type="button" class="btn ghost" data-a="ning">Ninguno</button></div>
+  <div class="grid g2" style="gap:0 18px">${Object.keys(TEMAS).map(t=>`<label class="ck"><input type="checkbox" name="tema" value="${t}" ${disp(t)?'':'disabled'} ${disp(t)&&sel.includes(+t)?'checked':''}><span><b>T${t}</b> ${esc(tn(t))} ${disp(t)?`<span class="pill">${TEST.filter(p=>p.t==t).length}</span>`:'<span class="small mute">(próximo bloque)</span>'}</span></label>`).join('')}</div>`}
+function bindSelector(){main.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;main.querySelectorAll('input[name=tema]:not(:disabled)').forEach(c=>c.checked=a==='todos'||(a==='estud'&&S.aj.estudiados.includes(+c.value)))})}
+const temasSel=()=>[...main.querySelectorAll('input[name=tema]:checked')].map(c=>+c.value);
+
+R.test=()=>{const sel=Object.keys(TEMAS).map(Number).filter(t=>TEST.some(p=>p.t===t));
+  main.innerHTML=`<section class="card"><h2>Test de temario</h2><p class="mute">Preguntas al azar de los temas que elijas, con explicación y referencia normativa. Penalización real: cada error resta 1/3 de acierto.</p>
+  ${selectorTemas(sel)}
+  <div class="row" style="margin-top:14px"><label>Preguntas <select id="nq">${[10,20,30,50,100].map(n=>`<option ${n===20?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="ck"><input type="checkbox" id="inm" checked> Corregir al momento</label>
+  <label class="ck"><input type="checkbox" id="cro"> Temporizador (72 s por pregunta, como el examen)</label>
+  <label class="ck"><input type="checkbox" id="pri" checked> Priorizar preguntas no vistas y falladas</label></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="go">Empezar</button></div></section>`;
+  bindSelector();$('#go').onclick=()=>{const t=temasSel();if(!t.length){toast('Elige al menos un tema');return}
+    iniciarTest({temas:t,n:+$('#nq').value,inmediata:$('#inm').checked,crono:$('#cro').checked,prioriza:$('#pri').checked,titulo:'Test de temario'})}};
+
+/* Sorteo proporcional al peso con resto mayor */
+function sortear(temas,n,prioriza){const pools={};temas.forEach(t=>{let p=TEST.filter(q=>q.t===t);
+    p=shuffle(p);if(prioriza)p.sort((a,b)=>score(a)-score(b));pools[t]=p});
+  function score(q){const s=S.q[q.id];if(!s)return 0;return s[1]>s[0]?.5:1+s[0]-s[1]}
+  const W=temas.reduce((s,t)=>s+TEMAS[t].peso*(S.aj.reforzar.includes(t)?1.5:1),0);const tot=Math.min(n,temas.reduce((s,t)=>s+pools[t].length,0));
+  const q=temas.map(t=>{const e=tot*TEMAS[t].peso*(S.aj.reforzar.includes(t)?1.5:1)/W;return {t,k:Math.min(Math.floor(e),pools[t].length),r:e-Math.floor(e)}});
+  let falta=tot-q.reduce((s,x)=>s+x.k,0);
+  while(falta>0){const c=q.filter(x=>x.k<pools[x.t].length).sort((a,b)=>b.r-a.r);if(!c.length)break;for(const x of c){if(falta<=0)break;x.k++;x.r=-1;falta--}if(c.every(x=>x.r===-1))q.forEach(x=>{if(x.r===-1)x.r=0})}
+  return shuffle(q.flatMap(x=>pools[x.t].slice(0,x.k)))}
+function aItem(p){const idx=shuffle([0,1,2,3]);return {id:p.id,t:p.t,ref:p.ref,q:p.q,e:p.e,opts:idx.map(i=>p.o[i]),ci:idx.indexOf(0)}}
+function iniciarTest({temas,n,inmediata,crono,prioriza,titulo,ids,modo}){
+  let items=ids?shuffle(ids.map(id=>byId[id]).filter(Boolean)).slice(0,n):sortear(temas,n,prioriza);
+  if(!items.length){toast('No hay preguntas disponibles con esos filtros');return}
+  runQuiz({items:items.map(aItem),inmediata,seg:crono?items.length*72:0,titulo,modo:modo||'test'})}
+
+/* ---------- Motor de test ---------- */
+let Q=null,tick=null;
+function stopTimer(){clearInterval(tick);tick=null}
+function runQuiz(cfg){Q={...cfg,i:0,ans:cfg.items.map(()=>null),dud:cfg.items.map(()=>false),vis:cfg.items.map(()=>false),t0:Date.now(),fin:false,memoOk:cfg.items.map(()=>false)};enCurso=Q;
+  if(Q.seg){tick=setInterval(()=>{const left=Q.seg-Math.floor((Date.now()-Q.t0)/1000);const el=$('#tmr');if(el){el.textContent=mmss(left);el.classList.toggle('warn',left<300)}if(left<=0){stopTimer();toast('Se acabó el tiempo');corregir()}},1000)}
+  pintaQ()}
+const mmss=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function pintaQ(){const it=Q.items[Q.i],a=Q.ans[Q.i],res=Q.inmediata&&a!=null;const L='ABCD';
+  if(it.memo&&!Q.memoOk[Q.i]){main.innerHTML=`<section class="card"><div class="qhead"><b>${esc(Q.titulo)} · ${Q.i+1}/${Q.items.length}</b><span class="timer" id="tmr">${Q.seg?mmss(Q.seg):''}</span></div>
+     <h3>Memoriza estos datos</h3><p class="mute">Tienes <b id="mc">${it.memoSeg}</b> segundos. Después desaparecerán y verás la pregunta.</p><div class="memo">${esc(it.memo)}</div>
+     <div class="row" style="margin-top:14px"><button class="btn" id="memoGo">Ya lo tengo</button></div></section>`;
+    let c=it.memoSeg;const iv=setInterval(()=>{c--;const e=$('#mc');if(e)e.textContent=c;if(c<=0||!e){clearInterval(iv);if(e){Q.memoOk[Q.i]=true;pintaQ()}}},1000);
+    $('#memoGo').onclick=()=>{clearInterval(iv);Q.memoOk[Q.i]=true;pintaQ()};return}
+  main.innerHTML=`<section class="card"><div class="qhead"><b>${esc(Q.titulo)} · ${Q.i+1}/${Q.items.length}${it.reserva?' <span class="pill">Reserva: no puntúa</span>':''}</b><span class="timer" id="tmr">${Q.seg?mmss(Q.seg-Math.floor((Date.now()-Q.t0)/1000)):''}</span></div>
+   <div class="bar" aria-hidden="true"><i style="width:${100*(Q.i+1)/Q.items.length}%"></i></div>
+   <p class="small mute" style="margin-top:12px">${it.t?'Tema '+it.t+' · '+esc(tn(it.t)):esc(GEN.TIPOS[it.tipo]||'')}</p>
+   <p class="qtext">${fmtTxt(it.q)}</p>
+   <div id="opts">${it.opts.map((o,k)=>{let c='';if(res){if(k===it.ci)c='ok';else if(k===a)c='ko'}else if(a===k)c='sel';
+     return `<button type="button" class="opt ${c}" data-k="${k}" ${res?'disabled':''}><span class="l">${L[k]}</span><span>${fmtTxt(o)}</span></button>`}).join('')}</div>
+   ${res?`<div class="expl"><b>${a===it.ci?'Correcto.':'Respuesta correcta: '+L[it.ci]+'.'}</b> ${fmtTxt(it.e)}${it.ref?`<div class="ref">${esc(it.ref)}</div>`:''}</div>`:''}
+   <div class="row"><button class="btn ghost" id="prev" ${Q.i?'':'disabled'}>← Anterior</button>
+     <button class="btn ghost" id="dud" aria-pressed="${Q.dud[Q.i]}">${Q.dud[Q.i]?'★ Dudosa':'☆ Marcar dudosa'}</button>
+     ${!Q.inmediata&&a!=null?'<button class="btn ghost" id="blank">Dejar en blanco</button>':''}
+     <button class="btn" id="next">${Q.i<Q.items.length-1?'Siguiente →':'Entregar'}</button>
+     ${Q.i<Q.items.length-1?'<button class="btn sec" id="ent">Entregar ya</button>':''}</div>
+   <div class="nums" aria-label="Preguntas">${Q.items.map((x,k)=>{let c=Q.ans[k]!=null?(Q.inmediata?(Q.ans[k]===x.ci?'ok':'ko'):'r'):'';return `<button type="button" data-n="${k}" class="${c} ${Q.dud[k]?'d':''} ${k===Q.i?'cur':''}" aria-label="Pregunta ${k+1}">${k+1}</button>`}).join('')}</div></section>`;
+  Q.vis[Q.i]=true;
+  $('#opts').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;Q.ans[Q.i]=+b.dataset.k;if(Q.inmediata)registrar(Q.items[Q.i],Q.ans[Q.i]);pintaQ()};
+  $('#prev').onclick=()=>{Q.i--;pintaQ()};$('#dud').onclick=()=>{Q.dud[Q.i]=!Q.dud[Q.i];pintaQ()};
+  const bl=$('#blank');if(bl)bl.onclick=()=>{Q.ans[Q.i]=null;pintaQ()};
+  $('#next').onclick=()=>{if(Q.i<Q.items.length-1){Q.i++;pintaQ()}else entregar()};const en=$('#ent');if(en)en.onclick=entregar;
+  main.querySelector('.nums').onclick=e=>{const b=e.target.closest('button');if(!b)return;Q.i=+b.dataset.n;pintaQ()}}
+document.addEventListener('keydown',e=>{if(!Q||Q.fin||vista==='fichas'||e.target.matches('input,select,textarea')||$('#dlg').open)return;
+  const k='abcd1234'.indexOf(e.key.toLowerCase());if(k>=0&&$('#opts')){const b=$('#opts').children[k%4];if(b&&!b.disabled)b.click()}
+  if(e.key==='ArrowRight'&&$('#next'))$('#next').click();if(e.key==='ArrowLeft'&&$('#prev')&&!$('#prev').disabled)$('#prev').click()});
+async function entregar(){const sin=Q.ans.filter((a,k)=>a==null&&!Q.items[k].reserva).length;
+  if(!Q.seg||true){const ok=await dialogo(`<h3>¿Entregar el test?</h3><p>${sin?`Tienes <b>${sin}</b> preguntas sin contestar (no restan).`:'Has contestado todas las preguntas.'}</p>`,[['Seguir',0,'sec'],['Entregar',1]]);if(!ok)return}
+  corregir()}
+function registrar(it,a){if(it._reg)return;it._reg=true;if(a==null)return;const ok=a===it.ci;
+  if(it.t){const s=S.q[it.id]||[0,0,0,0];s[ok?0:1]++;s[2]=Math.floor(Date.now()/1000);if(s[3]==null)s[3]=0;if(ok&&Q&&Q.modo==='fallos')s[3]=0;S.q[it.id]=s}
+  else{const s=S.ps[it.tipo]||[0,0,0];s[ok?0:1]++;S.ps[it.tipo]=s}}
+function corregir(){stopTimer();Q.fin=true;enCurso=null;const seg=Math.round((Date.now()-Q.t0)/1000);
+  Q.items.forEach((it,k)=>registrar(it,Q.ans[k]));
+  Q.items.forEach((it,k)=>{if(it.t&&Q.dud[k]){const s=S.q[it.id]||[0,0,0,0];s[3]=1;S.q[it.id]=s}});
+  const cuenta=Q.items.map((it,k)=>({it,a:Q.ans[k],d:Q.dud[k]})).filter(x=>!x.it.reserva);
+  const A=cuenta.filter(x=>x.a===x.it.ci).length,F=cuenta.filter(x=>x.a!=null&&x.a!==x.it.ci).length,B=cuenta.length-A-F,N=cuenta.length;
+  const n=nota(A,F,N);const psico=!Q.items[0].t;
+  if(psico){const per=seg/Math.max(1,A+F);Q.items.forEach((it,k)=>{if(Q.ans[k]!=null){S.ps[it.tipo][2]=(S.ps[it.tipo][2]||0)+per}})}
+  // estrategia de blancos
+  const dA=cuenta.filter(x=>x.d&&x.a===x.it.ci).length,dF=cuenta.filter(x=>x.d&&x.a!=null&&x.a!==x.it.ci).length,nB=nota(A-dA,F-dF,N);
+  S.hist.push({ts:Date.now(),modo:Q.modo,tit:Q.titulo,n:N,a:A,f:F,b:B,nota:r1(n),seg,psico});if(S.hist.length>300)S.hist=S.hist.slice(-300);
+  if(!S.dias.includes(hoy()))S.dias.push(hoy());if(S.dias.length>400)S.dias=S.dias.slice(-400);
+  Store.save();
+  const porTema={};cuenta.forEach(x=>{const k=x.it.t?'T'+x.it.t:GEN.TIPOS[x.it.tipo];porTema[k]=porTema[k]||[0,0,0];porTema[k][x.a===x.it.ci?0:x.a==null?2:1]++});
+  const L='ABCD',apr=n>=C.notaMin;
+  main.innerHTML=`<section class="card"><h2>${apr?'¡Aprobado!':'Sigue así: cada intento suma'}</h2>
+   <div class="grid g4"><div class="kpi"><b>${r1(n)}</b><span>nota sobre 100</span></div><div class="kpi"><b>${r1(n/10)}</b><span>sobre 10</span></div>
+   <div class="kpi"><b>${A} / ${F} / ${B}</b><span>aciertos · fallos · blancos</span></div><div class="kpi"><b>−${r1(F*C.penalizacion)}</b><span>aciertos restados por fallos</span></div></div>
+   <p>${apr?`Superas el mínimo de ${C.notaMin}.`:`El mínimo es ${C.notaMin}: te faltan ${r1(C.notaMin-n)} puntos.`} Tiempo: ${mmss(seg)}.</p>
+   ${dA+dF?`<div class="expl"><b>Estrategia de blancos.</b> Marcaste ${dA+dF} respuestas como dudosas (${dA} bien y ${dF} mal). Si las hubieras dejado en blanco, tu nota sería <b>${r1(nB)}</b> en lugar de ${r1(n)}. ${nB>n?'Con tus dudas actuales, conviene dejar en blanco las que no tengas claras.':'Tus dudas aciertan lo bastante: compensa contestarlas, sobre todo si puedes descartar dos opciones.'}</div>`:''}
+   <div class="row"><button class="btn" id="otra">Hacer otro</button>${F?'<button class="btn sec" id="rf">Repetir las falladas</button>':''}<button class="btn ghost" id="pan">Ver mi panel</button></div></section>
+   <section class="card"><h3>${psico?'Aciertos por tipo':'Aciertos por tema'}</h3><table><thead><tr><th>${psico?'Tipo':'Tema'}</th><th class="n">Bien</th><th class="n">Mal</th><th class="n">Blanco</th></tr></thead><tbody>${Object.entries(porTema).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v[0]}</td><td class="n">${v[1]}</td><td class="n">${v[2]}</td></tr>`).join('')}</tbody></table></section>
+   <section class="card"><h3>Revisión</h3><div class="row"><label>Mostrar <select id="flt"><option value="all">Todas</option><option value="ko">Falladas y en blanco</option><option value="d">Dudosas</option></select></label></div><div id="revs"></div></section>`;
+  const pintaRev=()=>{const f=$('#flt').value;$('#revs').innerHTML=Q.items.map((it,k)=>({it,k,a:Q.ans[k]})).filter(x=>f==='all'||(f==='ko'&&x.a!==x.it.ci)||(f==='d'&&Q.dud[x.k])).map(({it,k,a})=>`<div class="rev"><p><b>${k+1}.</b> ${fmtTxt(it.q)}${it.reserva?' <span class="pill">reserva</span>':''}</p>
+     <p>${a==null?'<span class="pill">En blanco</span>':a===it.ci?'<span class="pill" style="background:var(--ok);color:#fff">Bien</span>':`<span class="pill" style="background:var(--ko);color:#fff">Mal</span> Marcaste ${L[a]}: ${fmtTxt(it.opts[a])}`}</p>
+     <p><b>Correcta (${L[it.ci]}):</b> ${fmtTxt(it.opts[it.ci])}</p><p class="small">${fmtTxt(it.e)}</p>${it.ref?`<p class="ref">${esc(it.ref)}</p>`:''}</div>`).join('')||'<p class="mute">Nada que mostrar con este filtro.</p>'};
+  $('#flt').onchange=pintaRev;pintaRev();
+  $('#otra').onclick=()=>ir(vista);$('#pan').onclick=()=>ir('panel');
+  const rf=$('#rf');if(rf)rf.onclick=()=>{const its=Q.items.filter((it,k)=>Q.ans[k]!=null&&Q.ans[k]!==it.ci).map(it=>({...it,_reg:false,ci:it.ci}));runQuiz({items:shuffle(its),inmediata:true,seg:0,titulo:'Repetición de falladas',modo:'fallos'})}}
+
+/* ---------- Psicotécnico ---------- */
+R.psico=()=>{main.innerHTML=`<section class="card"><h2>Psicotécnico</h2>
+  <p class="mute">Las bases dicen que el primer ejercicio mide inteligencia general, razonamiento práctico, memoria inmediata, comprensión verbal, organización y secuenciación, aptitud administrativa, rapidez y atención. Los ejercicios se generan al momento y su solución está comprobada por el propio programa.</p>
+  <div class="grid g2" style="gap:0 18px">${Object.entries(GEN.TIPOS).map(([k,t])=>`<label class="ck"><input type="checkbox" name="pt" value="${k}" checked><span>${t} ${S.ps[k]?`<span class="pill">${Math.round(100*S.ps[k][0]/Math.max(1,S.ps[k][0]+S.ps[k][1]))} %</span>`:''}</span></label>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><label>Ítems <select id="np">${[10,20,30,50].map(n=>`<option ${n===20?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="ck"><input type="checkbox" id="pinm" checked> Corregir al momento</label><label class="ck"><input type="checkbox" id="pcro" checked> Temporizador (${Math.round(C.minPsico*60/C.nPsico)} s por ítem)</label></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="go">Empezar</button></div></section>`;
+  $('#go').onclick=()=>{const tp=[...main.querySelectorAll('input[name=pt]:checked')].map(c=>c.value);if(!tp.length){toast('Elige al menos un tipo');return}
+    const n=+$('#np').value;const items=psicoItems(tp,n);
+    runQuiz({items,inmediata:$('#pinm').checked,seg:$('#pcro').checked?Math.round(n*C.minPsico*60/C.nPsico):0,titulo:'Psicotécnico',modo:'psico'})}};
+function psicoItems(tp,n){const del=shuffle(BANCOPS.filter(p=>tp.includes(p.tipo))).slice(0,Math.ceil(n/2));const vistos=new Set(del.map(p=>p.q));
+  const gen=GEN.generar(tp,n*2).filter(p=>!vistos.has(p.q)).slice(0,n-del.length);return shuffle(del.concat(gen)).map((p,i)=>({...aItemP(p),id:'p'+i}))}
+function aItemP(p){const idx=shuffle([0,1,2,3]);return {tipo:p.tipo,q:p.q,e:p.e,memo:p.memo,memoSeg:p.memoSeg,opts:idx.map(i=>p.o[i]),ci:idx.indexOf(0)}}
+
+/* ---------- Simulacro ---------- */
+R.simulacro=()=>{const disp=TEST.length;main.innerHTML=`<section class="card"><h2>Simulacro oficial</h2>
+  <p>Mismo formato que el examen: <b>temario</b> con ${C.nTemario} preguntas + ${C.reservaTemario} de reserva en ${C.minTemario} minutos, y <b>psicotécnico</b> en ${C.minPsico} minutos (el número de preguntas lo fija el tribunal; aquí, ${C.nPsico}). Cada error resta 1/3; aprobado con 50 sobre 100.</p>
+  <p class="small mute">Ahora el banco tiene ${disp} preguntas de los temas 1 a 5, así que el simulacro de temario solo usa esos temas. Se completará con los siguientes bloques.</p>
+  <div class="row"><button class="btn" data-s="t">Temario (${C.minTemario} min)</button><button class="btn sec" data-s="p">Psicotécnico (${C.minPsico} min)</button><button class="btn ghost" data-s="c">Los dos seguidos</button></div></section>`;
+  main.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>simular(b.dataset.s))};
+function simular(tipo){const temas=Object.keys(TEMAS).map(Number);
+  if(tipo==='p'||tipo==='c'){const items=psicoItems(Object.keys(GEN.TIPOS),C.nPsico);
+    runQuiz({items,inmediata:false,seg:C.minPsico*60,titulo:'Simulacro · psicotécnico',modo:'sim'});if(tipo==='c')Q.sigue=true;return}
+  const its=sortear(temas,C.nTemario+C.reservaTemario,false).map(aItem);const n=Math.min(C.nTemario,Math.max(0,its.length-C.reservaTemario));
+  its.forEach((it,k)=>{if(k>=n)it.reserva=true});
+  runQuiz({items:its,inmediata:false,seg:C.minTemario*60,titulo:'Simulacro · temario',modo:'sim'})}
+
+/* ---------- Fichas ---------- */
+let FX=null;
+R.fichas=()=>{const temasF=[...new Set(FICHAS.map(f=>f.t))];
+  main.innerHTML=`<section class="card"><h2>Fichas de repaso</h2><p class="mute">Plazos, mayorías, órganos y cifras. Gira la tarjeta con un clic o la barra espaciadora; <b>S</b> = la sé, <b>R</b> = a repasar; flechas para moverte.</p>
+  <div class="row">${temasF.map(t=>`<label class="ck"><input type="checkbox" name="ft" value="${t}" checked> T${t}</label>`).join('')}</div>
+  <div class="row"><label class="ck"><input type="checkbox" id="fpend"> Solo las pendientes o «a repasar»</label><label class="ck"><input type="checkbox" id="fbar" checked> Barajar</label></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="go">Empezar</button></div>
+  <p class="small mute">Sabes ${Object.values(S.fi).filter(v=>v===1).length} de ${FICHAS.length} · ${Object.values(S.fi).filter(v=>v===2).length} marcadas para repasar.</p></section>`;
+  $('#go').onclick=()=>{const ts=[...main.querySelectorAll('input[name=ft]:checked')].map(c=>+c.value);let l=FICHAS.filter(f=>ts.includes(f.t));
+    if($('#fpend').checked)l=l.filter(f=>S.fi[f.id]!==1);if($('#fbar').checked)l=shuffle(l);if(!l.length){toast('No quedan fichas con ese filtro');return}fichasRun(l)}};
+function fichasRun(l){FX={l,i:0,v:false,res:{}};pintaF()}
+function pintaF(){const f=FX.l[FX.i];if(!f){const rep=FX.l.filter(x=>FX.res[x.id]===2);
+  main.innerHTML=`<section class="card"><h2>Ronda terminada</h2><p>La sé: <b>${Object.values(FX.res).filter(v=>v===1).length}</b> · A repasar: <b>${rep.length}</b></p><div class="row">${rep.length?'<button class="btn" id="rr">Repasar solo estas</button>':''}<button class="btn sec" id="vv">Volver</button></div></section>`;
+  const rr=$('#rr');if(rr)rr.onclick=()=>fichasRun(rep);$('#vv').onclick=()=>ir('fichas');return}
+  main.innerHTML=`<section class="card"><div class="qhead"><b>Ficha ${FX.i+1} de ${FX.l.length} · Tema ${f.t}</b><span class="pill">${S.fi[f.id]===1?'La sabes':S.fi[f.id]===2?'A repasar':'Nueva'}</span></div>
+  <div class="bar"><i style="width:${100*FX.i/FX.l.length}%"></i></div>
+  <div class="flip" style="margin-top:18px"><div class="fc ${FX.v?'v':''}" id="fc" tabindex="0" role="button" aria-label="Girar ficha"><div class="fr"><p>${fmtTxt(f.f)}</p><span class="small mute" style="margin-top:14px">Pulsa para ver la respuesta</span></div><div class="bk"><p>${fmtTxt(f.b)}</p></div></div></div>
+  <div class="row" style="justify-content:center;margin-top:18px"><button class="btn ghost" id="fp" ${FX.i?'':'disabled'}>←</button><button class="btn" style="background:var(--ok);border-color:var(--ok)" id="fs">La sé (S)</button><button class="btn" style="background:var(--ko);border-color:var(--ko)" id="fr">A repasar (R)</button><button class="btn ghost" id="fn">→</button></div></section>`;
+  $('#fc').onclick=()=>{FX.v=!FX.v;$('#fc').classList.toggle('v',FX.v)};
+  const marca=v=>{S.fi[f.id]=v;FX.res[f.id]=v;if(!S.dias.includes(hoy()))S.dias.push(hoy());Store.save();FX.i++;FX.v=false;pintaF()};
+  $('#fs').onclick=()=>marca(1);$('#fr').onclick=()=>marca(2);$('#fp').onclick=()=>{FX.i--;FX.v=false;pintaF()};$('#fn').onclick=()=>{FX.i++;FX.v=false;pintaF()}}
+document.addEventListener('keydown',e=>{if(vista!=='fichas'||!FX||!$('#fc')||e.target.matches('input,select,textarea')||$('#dlg').open)return;
+  if(e.key===' '){e.preventDefault();$('#fc').click()}else if(e.key==='ArrowRight')$('#fn').click();else if(e.key==='ArrowLeft'&&!$('#fp').disabled)$('#fp').click();else if(e.key.toLowerCase()==='s')$('#fs').click();else if(e.key.toLowerCase()==='r')$('#fr').click()});
+
+/* ---------- Repaso de fallos ---------- */
+R.fallos=()=>{const ids=Object.entries(S.q).filter(([id,s])=>byId[id]&&((s[1]>0&&s[1]>=s[0])||s[3]===1)).map(([id])=>id);const nm=Object.values(S.q).filter(s=>s[3]===1).length;
+  main.innerHTML=`<section class="card"><h2>Repaso de fallos</h2><p>Tienes <b>${ids.length}</b> preguntas para repasar: las que has fallado al menos tantas veces como las has acertado y las ${nm} que marcaste como dudosas. Al acertarlas aquí se desmarcan.</p>
+  ${ids.length?`<div class="row"><label>Preguntas <select id="nf">${[10,20,50,ids.length].filter((v,i,a)=>v<=ids.length&&a.indexOf(v)===i).map(n=>`<option>${n}</option>`).join('')}</select></label><button class="btn" id="go">Repasar</button></div>`:'<p class="mute">Cuando falles alguna, aparecerá aquí. ¡Buena señal!</p>'}</section>`;
+  const g=$('#go');if(g)g.onclick=()=>iniciarTest({ids,n:+$('#nf').value,inmediata:true,crono:false,titulo:'Repaso de fallos',modo:'fallos'})};
+
+/* ---------- Temario ---------- */
+R.temario=()=>{main.innerHTML=`<section class="card"><h2>Temario oficial (Anexo I) y estado del banco</h2><p class="mute">Títulos abreviados de los 22 temas, la norma que hay que leer y tu dominio. Estudia siempre con el texto oficial: el examen pregunta palabras exactas.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Tema</th><th>Norma</th><th class="n">Preguntas</th><th>Dominio</th></tr></thead><tbody>${Object.entries(TEMAS).map(([t,x])=>{const s=statsTema(t);return `<tr><td><b>T${t}.</b> ${esc(tn(t))}</td><td><a href="${x.url}" target="_blank" rel="noopener">${esc(x.normas)}</a></td><td class="n">${s.total||'—'}</td><td>${s.n?`<div class="bar" style="min-width:90px"><i style="width:${Math.round(100*s.a/s.n)}%;background:${color(s.a/s.n,1)}"></i></div><span class="small">${Math.round(100*s.a/s.n)} % de ${s.n}</span>`:'<span class="small mute">sin datos</span>'}</td></tr>`}).join('')}</tbody></table></div></section>
+  <section class="card"><h3>Actualizaciones respecto al temario anterior</h3><ul>${_CB.map(([a,b])=>`<li style="margin-bottom:8px"><b>${esc(a)}.</b> ${esc(b)}</li>`).join('')}</ul></section>`};
+
+/* ---------- Noticias ---------- */
+R.noticias=()=>{main.innerHTML=`<section class="card"><h2>Noticias de la oposición</h2><p class="mute">Recopiladas de fuentes oficiales a fecha de 7-12-2026. Comprueba siempre la <a href="https://www.ccyl.es/Transparencia/oper57_12" target="_blank" rel="noopener">página oficial del proceso</a>.</p>
+  <div class="grid g2"><div><h3>Lo que viene</h3><ul>${_P.map(p=>`<li style="margin-bottom:6px">${esc(p)}</li>`).join('')}</ul></div>
+  <div><h3>Datos clave</h3><p>5 plazas (4 libres + 1 discapacidad) · Grupo C2 · titulación: ESO o equivalente · tasa 15 € · tribunal presidido por Nuria Rubio García.</p></div></div></section>
+  <section class="card"><div class="tl">${_N.map(n=>`<article><span class="pill">${esc(n.tag)}</span> <span class="small mute">${n.f.split('-').reverse().join('/')}</span><h3 style="margin-top:6px">${esc(n.t)}</h3><p>${esc(n.d)}</p><a href="${n.u}" target="_blank" rel="noopener">${esc(n.fuente)} ↗</a></article>`).join('')}</div></section>`;
+};
+
+/* ---------- Perfil ---------- */
+R.perfil=()=>{const disp=Object.keys(TEMAS);
+  main.innerHTML=`<section class="card"><h2>Mi perfil y ajustes</h2>
+  <p>${Store.user?`Has entrado como <b>${esc(Store.user.displayName||'')}</b> (${esc(Store.user.email||'')}). Tu progreso se guarda en tu cuenta (Cloud Firestore) y lo verás en cualquier dispositivo.`:'Estás sin cuenta: el progreso se guarda <b>solo en este navegador</b>. Exporta una copia de vez en cuando.'} ${esc(Store.status)}</p>
+  <div class="grid g2"><label>Nombre<br><input type="text" id="pn" value="${esc(S.nombre)}" maxlength="40"></label>
+  <label>Fecha de tu examen (si ya se conoce)<br><input type="date" id="pf" value="${esc(S.aj.fecha)}" min="${C.fechaMinExamen}"></label>
+  <label>Nota de corte estimada para plaza (suma de los dos ejercicios, sobre 200)<br><input type="number" id="pc" value="${esc(S.aj.corte)}" min="100" max="200"></label></div>
+  <h3 style="margin-top:16px">Temas</h3><p class="small mute">«Estudiado» activa el botón «Solo los estudiados». «Reforzar» le da más peso en el sorteo.</p>
+  <table><thead><tr><th>Tema</th><th>Estudiado</th><th>Reforzar</th></tr></thead><tbody>${disp.map(t=>`<tr><td>T${t}. ${esc(tn(t))}</td><td><input type="checkbox" data-e="${t}" ${S.aj.estudiados.includes(+t)?'checked':''} aria-label="Estudiado T${t}"></td><td><input type="checkbox" data-r="${t}" ${S.aj.reforzar.includes(+t)?'checked':''} aria-label="Reforzar T${t}"></td></tr>`).join('')}</tbody></table>
+  <div class="row" style="margin-top:14px"><button class="btn" id="sv">Guardar ajustes</button></div></section>
+  <section class="card"><h3>Copia de seguridad (JSON)</h3><p class="small mute">Descarga tu progreso o cópialo; para recuperarlo, elige el archivo o pega el texto y pulsa «Importar».</p>
+  <div class="row"><button class="btn sec" id="dl">Descargar .json</button><button class="btn ghost" id="ex">Copiar</button><label class="btn ghost" for="fi">Elegir archivo…</label><input type="file" id="fi" accept="application/json,.json" hidden><button class="btn ghost" id="im">Importar</button><button class="btn ghost" id="rs">Borrar mi progreso</button></div>
+  <textarea id="tx" placeholder="Aquí aparece tu copia, o pega aquí una para importarla" style="margin-top:12px"></textarea></section>`;
+  $('#sv').onclick=()=>{S.nombre=$('#pn').value.trim();S.aj.fecha=$('#pf').value;S.aj.corte=Math.min(200,Math.max(100,+$('#pc').value||C.corteDefecto));
+    S.aj.estudiados=[...main.querySelectorAll('[data-e]:checked')].map(c=>+c.dataset.e);S.aj.reforzar=[...main.querySelectorAll('[data-r]:checked')].map(c=>+c.dataset.r);Store.save();paintChip();toast('Ajustes guardados')};
+  $('#ex').onclick=async()=>{const j=JSON.stringify(S);$('#tx').value=j;try{await navigator.clipboard.writeText(j);toast('Copiado al portapapeles')}catch(e){$('#tx').select();toast('Selecciona el texto y cópialo')}};
+  $('#im').onclick=async()=>{try{const o=JSON.parse($('#tx').value);if(!o||o.v!==1||!o.q)throw 0;
+    if(await dialogo('<h3>¿Importar este progreso?</h3><p>Sustituirá al que tienes ahora en este perfil.</p>',[['Cancelar',0,'sec'],['Importar',1]])){const keep=S.nombre;S=fix(o);S.nombre=keep||S.nombre;Store.save();toast('Progreso importado');ir('panel')}}catch(e){toast('El texto pegado no es una copia válida')}};
+  $('#rs').onclick=async()=>{if(await dialogo('<h3>¿Borrar todo tu progreso?</h3><p>Se borrarán tus estadísticas, historial y fichas. No se puede deshacer; si quieres, copia antes tu progreso.</p>',[['Cancelar',0,'sec'],['Borrar',1]])){S=nuevo(S.nombre);Store.save();toast('Progreso borrado');ir('panel')}};
+  $('#dl').onclick=()=>{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='progreso-ujieres-'+hoy()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+  $('#fi').onchange=async e=>{const f=e.target.files[0];if(f){$('#tx').value=await f.text();toast('Archivo cargado: pulsa «Importar»')}}};
+
+/* ---------- Arranque y perfiles ---------- */
+/* ---------- Arranque, inicio de sesión con Google y Firestore ---------- */
+let FB=null;
+const fbConfigurado=()=>!/PEGA_AQUI/.test(JSON.stringify(firebaseConfig));
+async function cargarFirebase(){const u=p=>`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/${p}.js`;
+  const [app,auth,fs]=await Promise.all([import(u('firebase-app')),import(u('firebase-auth')),import(u('firebase-firestore'))]);
+  const A=app.initializeApp(firebaseConfig);let db;
+  try{db=fs.initializeFirestore(A,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(A)}
+  const au=auth.getAuth(A);au.languageCode='es';return {auth,fs,au,db}}
+function pantallaLogin(msg){Store.mode='login';$('#nav').innerHTML='';paintChip();
+  const movil=matchMedia('(pointer:coarse)').matches;
+  main.innerHTML=`<section class="card login"><h2>Entra para guardar tu progreso</h2>
+  <p class="mute">Cada opositor entra con su cuenta de Google y tiene su propio progreso, en cualquier dispositivo.</p>
+  <div class="row"><button class="btn" id="gIn">Entrar con Google</button></div>
+  <p class="small" style="margin-top:10px">${movil?'':'Si no se abre la ventana, '}<a href="#" id="gRed">${movil?'¿No se abre la ventana? Entrar en esta misma página':'entra en esta misma página'}</a>.</p>
+  <p id="le" style="color:var(--ko)">${esc(msg||'')}</p>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><button class="btn ghost" id="sinC">Seguir sin cuenta (solo este navegador)</button></section>`;
+  const prov=()=>{const p=new FB.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p};
+  const redir=()=>FB.auth.signInWithRedirect(FB.au,prov());
+  $('#gIn').onclick=async()=>{$('#le').textContent='';try{await FB.auth.signInWithPopup(FB.au,prov())}
+    catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request','auth/web-storage-unsupported'].includes(e.code))redir();
+      else if(e.code!=='auth/popup-closed-by-user')$('#le').textContent='No se pudo iniciar sesión ('+e.code+'). Revisa que este dominio esté autorizado en Firebase.'}};
+  $('#gRed').onclick=e=>{e.preventDefault();redir()};
+  $('#sinC').onclick=()=>{Store.user=null;Store.mode='local';S=fix(Store.readCache());Store.status='Guardado en este navegador';arrancar()}}
+async function entrar(u){Store.user=u;Store.mode='firebase';Store.ref=FB.fs.doc(FB.db,'users',u.uid);Store.fb=FB.fs;
+  const local=Store.readCache();let remoto=null;
+  try{const snap=await FB.fs.getDoc(Store.ref);if(snap.exists())remoto=snap.data()}catch(e){console.warn(e)}
+  S=fix(merge(remoto,local));if(!S.nombre)S.nombre=(u.displayName||'').split(' ')[0];Store.writeCache();
+  if(!remoto||(local&&(local.upd||0)>(remoto.upd||0)))Store.flush();Store.status='Sincronizado con tu cuenta';arrancar()}
+function arrancar(){paintChip();const h=(location.hash||'').slice(1);ir(VISTAS.some(v=>v[0]===h)?h:'panel')}
+$('#salir').onclick=async()=>{if(enCurso&&!(await dialogo('<h3>¿Cerrar sesión?</h3><p>Perderás el test en curso.</p>',[['Cancelar',0,'sec'],['Cerrar sesión',1]])))return;
+  clearTimeout(Store.timer);await Store.flush();stopTimer();enCurso=null;await FB.auth.signOut(FB.au)};
+async function init(){
+  if(!fbConfigurado()){Store.mode='local';S=fix(Store.readCache());Store.status='Firebase sin configurar: guardado en este navegador';arrancar();return}
+  try{FB=await cargarFirebase()}catch(e){Store.mode='local';S=fix(Store.readCache());Store.status='No se pudo cargar Firebase: guardado en este navegador';arrancar();toast(Store.status);return}
+  try{await FB.auth.getRedirectResult(FB.au)}catch(e){console.warn(e)}
+  FB.auth.onAuthStateChanged(FB.au,u=>{if(u)entrar(u);else{Store.user=null;Store.ref=null;S=nuevo();pantallaLogin()}})}
+navPaint();init();
+</script>
 </body>
 </html>

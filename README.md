@@ -8,8 +8,10 @@ Simulador de estudio **no oficial** para la oposición al Cuerpo Subalterno (Uji
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | La aplicación (ahora, una página provisional «En preparación») |
-| `banco.js` | Banco de preguntas, psicotécnicos y fichas, con el formato de la sección 3 del prompt |
+| `index.html` | La aplicación (inicio de sesión con Google y progreso en Firestore; sin configurar, guarda en el navegador) |
+| `banco.js` | Banco de preguntas, psicotécnicos, fichas y noticias (bloque 1: temas 1 a 5) |
+| `firestore.rules` | Reglas de seguridad de Firestore: cada usuario solo accede a `users/{uid}` |
+| `FIREBASE.md` | Pasos para poner en marcha Firebase |
 | `.nojekyll` | Indica a GitHub Pages que sirva los archivos tal cual, sin procesarlos |
 
 ## Cómo actualizar
