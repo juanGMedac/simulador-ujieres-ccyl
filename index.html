@@ -600,7 +600,7 @@ function aItemP(p){const idx=shuffle([0,1,2,3]);return {tipo:p.tipo,q:p.q,e:p.e,
 /* ---------- Simulacro ---------- */
 R.simulacro=()=>{const disp=TEST.length;main.innerHTML=`<section class="card"><h2>Simulacro oficial</h2>
   <p>Mismo formato que el examen: <b>temario</b> con ${C.nTemario} preguntas + ${C.reservaTemario} de reserva en ${C.minTemario} minutos, y <b>psicotécnico</b> en ${C.minPsico} minutos (el número de preguntas lo fija el tribunal; aquí, ${C.nPsico}). Cada error resta 1/3; aprobado con 50 sobre 100.</p>
-  <p class="small mute">Ahora el banco tiene ${disp} preguntas de los temas 1 a 5, así que el simulacro de temario solo usa esos temas. Se completará con los siguientes bloques.</p>
+  <p class="small mute">${(()=>{const ts=[...new Set(TEST.map(p=>p.t))].sort((x,y)=>x-y);return ts.length<Object.keys(TEMAS).length?`Ahora el banco tiene ${disp} preguntas de ${ts.length} de los ${Object.keys(TEMAS).length} temas (${ts.map(t=>'T'+t).join(', ')}), así que el simulacro de temario solo usa esos. Se completará con los siguientes bloques.`:`El banco tiene ${disp} preguntas de los ${ts.length} temas.`})()}</p>
   <div class="row"><button class="btn" data-s="t">Temario (${C.minTemario} min)</button><button class="btn sec" data-s="p">Psicotécnico (${C.minPsico} min)</button><button class="btn ghost" data-s="c">Los dos seguidos</button></div></section>`;
   main.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>simular(b.dataset.s))};
 function simular(tipo){const temas=Object.keys(TEMAS).map(Number);
